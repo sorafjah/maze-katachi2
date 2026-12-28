@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>カタチ迷路２</title>
+<meta name="claude:search" content="ハートや星、ウサギ、クルマなど12の形をした迷路で遊ぶアプリ。中の線も形に沿って流れる。形と3段階の難しさを選び、丸を指でなぞって旗まで動かす。手ぬぐいのような2色の画面。">
+<meta name="description" content="ハートや星、ウサギやクルマの形をした迷路。中の線も形に沿って流れます。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="pick">
+  <header>
+    <h1>カタチ<ruby>迷路<rt>めいろ</rt></ruby>２</h1>
+    <div class="levels" role="group" aria-label="難しさ"></div>
+  </header>
+  <div id="tiles"></div>
+</main>
+
+<main id="play" hidden>
+  <div class="bar top">
+    <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span><ruby>形<rt>かたち</rt></ruby>を<ruby>選<rt>えら</rt></ruby>ぶ</span></button>
+    <div class="levels" role="group" aria-label="難しさ"></div>
+  </div>
+  <div id="stage"><canvas id="cv" tabindex="0" aria-label="迷路。丸を旗まで動かす"></canvas>
+    <p id="tip"><ruby>丸<rt>まる</rt></ruby>を<ruby>指<rt>ゆび</rt></ruby>でなぞって、<ruby>旗<rt>はた</rt></ruby>まで<ruby>動<rt>うご</rt></ruby>かそう</p>
+  </div>
+  <div class="bar bottom" id="tools">
+    <button id="retry"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg><span>はじめから</span></button>
+    <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0V16h-7z"/></svg><span>ヒント</span></button>
+    <button id="zoom"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg><span></span></button>
+    <button id="next"><svg viewBox="0 0 24 24"><path d="M4 8h3c5 0 5 8 10 8h3M4 16h3c5 0 5-8 10-8h3M17.5 5.500l3 2.500-3 2.500M17.500 13.500l3 2.500-3 2.500"/></svg><span><ruby>別<rt>べつ</rt></ruby>の<ruby>迷路<rt>めいろ</rt></ruby></span></button>
+  </div>
+  <div class="bar bottom" id="done" hidden>
+    <strong>ゴール！</strong>
+    <button id="again" class="main"><span><ruby>別<rt>べつ</rt></ruby>の<ruby>迷路<rt>めいろ</rt></ruby></span></button>
+    <button id="harder"><span><ruby>少<rt>すこ</rt></ruby>し<ruby>難<rt>むずか</rt></ruby>しく</span></button>
+    <button id="other"><span><ruby>形<rt>かたち</rt></ruby>を<ruby>選<rt>えら</rt></ruby>ぶ</span></button>
+  </div>
+  <p id="say" role="status"></p>
+</main>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
