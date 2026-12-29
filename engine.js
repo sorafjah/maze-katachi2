@@ -10,17 +10,20 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const GOAL_LEN = [0.34, 0.36, 0.38];       // 正解の道の長さ（部屋数に対する割合）
+  const GOAL_LEN = [0.36, 0.38, 0.42];       // 正解の道の長さ（部屋数に対する割合）
+  const HARD = 2;                            // いちばん上の段階は、分かれ道と深い行き止まりを増やす
 
   /* どの部屋も必ず一本の道でつながる木を作る（だから必ず解ける） */
-  function carve(m, rand) {
+  function carve(m, rand, level) {
     const n = m.cells.length, par = Array.from({ length: n }, (_, i) => i);
     const find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
     const cand = [];
     m.edges.forEach((e, i) => {
       if (!e[3]) return;
       // すじは長く残し、部品の境目（太い線）はなるべく開けない
-      cand.push([rand() + (e[2] === 1 ? 0.75 : e[3] === 2 ? 0.5 : 0), i]);
+      // むずかしいでは、すじもよく開けて、輪をたどるだけでは進めないようにする
+      const [rim, arc] = level === HARD ? [0.45, 0.12] : [0.75, 0.5];
+      cand.push([rand() + (e[2] === 1 ? rim : e[3] === 2 ? arc : 0), i]);
     });
     cand.sort((a, b) => a[0] - b[0]);
     const open = new Set(), adj = Array.from({ length: n }, () => []);
@@ -37,6 +40,13 @@
     d[s] = 0; const q = [s];
     for (let h = 0; h < q.length; h++) for (const [v] of adj[q[h]]) if (d[v] < 0) { d[v] = d[q[h]] + 1; p[v] = q[h]; q.push(v); }
     return { d, p };
+  }
+  /* 迷いやすさ：正解の道から横にのびる行き止まりの深さ（深いほど引き返すのが大変） */
+  function lure(adj, path) {
+    const on = new Set(path); let sum = 0;
+    const size = (v, from) => { let n = 1; for (const [u] of adj[v]) if (u !== from) n += size(u, v); return n; };
+    path.slice(0, -1).forEach(v => { for (const [u] of adj[v]) if (!on.has(u)) sum += Math.min(30, size(u, v)) ** 1.3; });
+    return sum / adj.length;
   }
   function pathTo(p, t) { const r = []; for (let v = t; v >= 0; v = p[v]) r.push(v); return r.reverse(); }
 
@@ -59,8 +69,8 @@
     const rand = rng(seed), n = m.cells.length, C = m.cells;
     const span = Math.max(m.size[0], m.size[1]), target = Math.round(n * GOAL_LEN[level]);
     let best = null;
-    for (let k = 0; k < 24; k++) {
-      const t = carve(m, rand);
+    for (let k = 0; k < (level === HARD ? 60 : 24); k++) {
+      const t = carve(m, rand, level);
       const ends = []; t.adj.forEach((a, i) => { if (a.length === 1 && C[i][2] >= 0.36) ends.push(i); });
       for (let j = 0; j < 4 && ends.length > 1; j++) {
         const s = ends[Math.floor(rand() * ends.length)], { d, p } = bfs(t.adj, s);
@@ -68,7 +78,8 @@
           if (g === s) continue;
           const far = Math.hypot(C[g][0] - C[s][0], C[g][1] - C[s][1]) / span;
           if (far < 0.4) continue;
-          const score = Math.abs(d[g] - target) / target + (0.7 - Math.min(0.7, far)) * 0.8 + rand() * 0.1;
+          let score = Math.abs(d[g] - target) / target + (0.7 - Math.min(0.7, far)) * 0.8 + rand() * 0.1;
+          if (level === HARD && (!best || score - 2 < best.score)) score -= Math.min(2, lure(t.adj, pathTo(p, g)) * 0.6);
           if (!best || score < best.score) best = { score, t, s, g, p };
         }
       }

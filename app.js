@@ -16,7 +16,9 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('katachi2-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('katachi2-' + k, JSON.stringify(v)); } catch (e) {} };
 
-  let level = Math.min(2, Math.max(0, load('level', 0) | 0)), won = load('won', {});
+  // 段階を一つずらしたので、前の記録は一つ下の段階へ引きつぐ（前の「やさしい」は消える）
+  const shift = () => Object.fromEntries(Object.keys(load('won', {})).filter(k => !k.endsWith('0')).map(k => [k.slice(0, -1) + (k.slice(-1) - 1), 1]));
+  let level = Math.min(2, Math.max(0, load('level2', load('level', 1) - 1) | 0)), won = load('won2', null) || shift();
   const newSeed = () => (Math.random() * 2 ** 31) | 0;
   const poly = (c, xy, close) => { c.moveTo(xy[0], xy[1]); for (let i = 2; i < xy.length; i += 2) c.lineTo(xy[i], xy[i + 1]); if (close) c.closePath(); };
 
@@ -59,7 +61,7 @@
   function syncLevels() { $$('[data-lv]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === level)); }
   $$('[data-lv]').forEach(b => b.onclick = () => {
     if (+b.dataset.lv === level) return;
-    level = +b.dataset.lv; save('level', level); syncLevels();
+    level = +b.dataset.lv; save('level2', level); syncLevels();
     if ($('#pick').hidden) start(shape); else paintTiles();
   });
   tiles.onclick = e => { const b = e.target.closest('.tile'); if (b) start(SHAPES.find(s => s.id === b.dataset.id)); };
@@ -162,7 +164,7 @@
     }
   }
   function win() {
-    tWin = performance.now(); queue = []; pts = []; hint = null; won[shape.id + level] = 1; save('won', won);
+    tWin = performance.now(); queue = []; pts = []; hint = null; won[shape.id + level] = 1; save('won2', won);
     if (zoomed) { zoomed = false; resize(); }
     $('#tools').hidden = true; $('#done').hidden = false; $('#harder').hidden = level === 2; $('#say').textContent = 'ゴール！';
     requestAnimationFrame(() => resize());
@@ -259,7 +261,7 @@
   $('#back').onclick = $('#other').onclick = showPick;
   $('#retry').onclick = () => { reset(); pid = null; };
   $('#next').onclick = $('#again').onclick = () => start(shape);
-  $('#harder').onclick = () => { level = Math.min(2, level + 1); save('level', level); start(shape); };
+  $('#harder').onclick = () => { level = Math.min(2, level + 1); save('level2', level); start(shape); };
   $('#hint').onclick = () => { if (tWin) return; const at = queue.at(-1) ?? leg?.b ?? cur; hint = Maze.pathTo(Maze.bfs(z.adj, at).p, z.goal).slice(0, 7); if (!moved) $('#tip').classList.add('off'); };
   $('#zoom').onclick = () => { zoomed = !zoomed; resize(); };
   addEventListener('resize', resize); new ResizeObserver(resize).observe($('#stage'));

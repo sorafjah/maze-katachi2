@@ -28,7 +28,7 @@ with sync_playwright() as p:
                 way=pg.evaluate('__G.route(__G.s.path)'); amp=pg.evaluate('__G.D["%s"][%d].w'%(id,L))*.22; rnd=random.Random(5)
                 x,y=pg.evaluate('c=>__G.screen(c)',way[0]); pg.mouse.move(x,y); pg.mouse.down()
                 if pg.evaluate('__G.s.zoomed'):   # 画面が動くので、人と同じように玉を見ながら少し先をさす
-                    for _ in range(1200):
+                    for _ in range(5000):
                         q=pg.evaluate('__G.s.won?null:__G.screen(__G.cells()[__G.ahead()??__G.s.goal])')
                         if not q: break
                         pg.mouse.move(q[0]+rnd.uniform(-4,4),q[1]+rnd.uniform(-4,4)); pg.wait_for_timeout(40)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
                 for c in way[1:]:
                     c=[c[0]+rnd.uniform(-amp,amp),c[1]+rnd.uniform(-amp,amp)]
                     x,y=pg.evaluate('c=>__G.screen(c)',c); pg.mouse.move(x,y,steps=3)
-                try: pg.wait_for_function('__G.s.won',timeout=3500); ok+=1
+                try: pg.wait_for_function('__G.s.won',timeout=8000); ok+=1
                 except Exception: ng.append((id,L,pg.evaluate('[__G.s.cur,__G.s.goal,__G.s.path.indexOf(__G.s.cur),__G.s.path.length]')))
                 pg.mouse.up()
         print(nm,'なぞって解けた',ok,'/36',ng,err)
