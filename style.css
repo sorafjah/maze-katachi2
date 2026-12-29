@@ -76,6 +76,10 @@ h1 rt{font-size:.36em}
   .bottom>button{flex:1 1 0;flex-direction:column;gap:0;font-size:13px;border-radius:18px;min-height:62px;padding:4px}
   #done{flex-wrap:wrap}#done strong{flex:1 0 100%;text-align:center;margin:0;font-size:26px}
   #done>button{font-size:15px}
+  .bar button,.levels button{min-height:40px}
+  .levels{padding:3px}
+  .bottom>button{min-height:48px;font-size:12px;border-radius:14px}
+  .bar svg{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 

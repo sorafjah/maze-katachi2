@@ -71,7 +71,34 @@
   /* ---- 迷路の画面 ---- */
   const cv = $('#cv'), ctx = cv.getContext('2d'), base = document.createElement('canvas');
   let shape, m, z, raf = 0, W = 0, H = 0, dpr = 1, fit = 1, view = { s: 1, x: 0, y: 0 };
-  let zoomed = false, cur, trail, seen, leg, queue, pts, down, hint, t0, tWin, moved, order, segs, par;
+  let cur, trail, seen, leg, queue, pts, down, hint, t0, tWin, moved, order, segs, par;
+
+  /* 見え方：s=大きさ、x,y=左上。指2本で自由に動かせる */
+  const zoomed = () => view.s > fit * 1.02;
+  const maxS = () => Math.max(fit * 2.5, 64 / m.w);
+  function clamp(v) {
+    const s = Math.max(fit, Math.min(maxS(), v.s)), w = m.size[0] * s, h = m.size[1] * s, mg = 30;
+    const c = (o, len, box, mid) => len + 2 * mg <= box ? mid : Math.min(mg, Math.max(box - len - mg, o));
+    return { s, x: c(v.x, w, W, (W - w) / 2), y: c(v.y, h, H, 30 + (H - 42 - h) / 2) };
+  }
+  const whole = () => clamp({ s: fit, x: 0, y: 0 });
+  /* 点 at（画面）を動かさずに、大きさを s にする。to はその点の行き先 */
+  const scaleAt = (s, at, to = at) => { const k = Math.max(fit, Math.min(maxS(), s)) / view.s; view = clamp({ s: view.s * k, x: to[0] - (at[0] - view.x) * k, y: to[1] - (at[1] - view.y) * k }); syncZoom(); };
+  const centerBall = s => { const [bx, by] = ball(); view = clamp({ s, x: W / 2 - bx * s, y: H / 2 - by * s }); syncZoom(); };
+  let zLabel = null;
+  function syncZoom() {
+    const z_ = zoomed(); $('#tip').hidden = z_;
+    if (z_ === zLabel) return; zLabel = z_;
+    $('#zoom span').innerHTML = z_ ? R('全体', 'ぜんたい') : R('大', 'おお') + 'きく';
+    $('#zoom').setAttribute('aria-pressed', z_);
+  }
+  /* 大きくしてなぞっているとき、玉が端に来たら画面がついていく */
+  function follow(dt) {
+    if (!zoomed() || !leg || touches.size > 1) return;
+    const [bx, by] = ball(), sx = view.x + bx * view.s, sy = view.y + by * view.s, mx = Math.min(W * 0.3, 110), my = Math.min(H * 0.25, 130);
+    const over = (p, m_, len) => p < m_ ? m_ - p : p > len - m_ ? len - m_ - p : 0, k = 1 - Math.exp(-dt * 7);
+    view = clamp({ s: view.s, x: view.x + over(sx, mx, W) * k, y: view.y + over(sy, my, H) * k });
+  }
 
   function start(s, seed = newSeed()) {
     shape = s; m = D[s.id][level]; z = Maze.make(m, level, seed);
@@ -88,38 +115,27 @@
     // 部屋から入口までの線（玉の通り道）
     segs = new Map();
     z.open.forEach(i => { const e = m.edges[i], q = Maze.mid(e[4]); [0, 1].forEach(k => { const c = m.cells[e[k]]; segs.set(e[k] + '-' + e[1 - k], e[5 + k] ? [[c[0], c[1]], e[5 + k], q] : [[c[0], c[1]], q]); }); });
-    zoomed = false; reset(); resize(); t0 = performance.now();
+    view.s = 0; reset(); resize(); t0 = performance.now();
     if (!raf) raf = requestAnimationFrame(frame);
   }
   function reset() {
     cur = z.start; trail = [cur]; seen = new Set([cur]); leg = null; queue = []; pts = []; down = false; hint = null; moved = false; tWin = 0;
+    if (view.s) { view = whole(); syncZoom(); }
     $('#done').hidden = true; $('#tools').hidden = false; $('#tip').classList.remove('off'); $('#say').textContent = '';
   }
   function resize() {
     if ($('#play').hidden) return paintTiles();
     const r = $('#stage').getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr;
-    const top = 34; fit = Math.min((W - 26) / m.size[0], (H - top - 16) / m.size[1]);
-    const small = fit * m.w < 30; $('#zoom').hidden = !small; if (!small) zoomed = false;
-    $('#tip').hidden = zoomed;
-    $('#zoom span').innerHTML = zoomed ? R('全体', 'ぜんたい') : R('大', 'おお') + 'きく';
-    $('#zoom').setAttribute('aria-pressed', zoomed);
-    paintBase(); view = goal();
+    const old = fit; fit = Math.min((W - 26) / m.size[0], (H - 50) / m.size[1]);
+    view = view.s > old * 1.02 ? clamp(view) : whole();
+    zLabel = null; syncZoom(); paintBase();
   }
-  const scaleNow = () => zoomed ? Math.max(fit, 40 / m.w) : fit;
-  /* 見える範囲。大きく見ているときは玉を追いかける */
-  function goal() {
-    const s = scaleNow(), w = m.size[0] * s, h = m.size[1] * s;
-    let x = (W - w) / 2, y = 30 + (H - 42 - h) / 2;
-    if (zoomed) {
-      const [bx, by] = ball(), mg = 30, c = (o, v, len) => len + 2 * mg <= v ? (v - len) / 2 : Math.min(mg, Math.max(v - len - mg, o));
-      x = c(W / 2 - bx * s, W, w); y = c(H / 2 - by * s, H, h);
-    }
-    return { s, x, y };
-  }
+  /* 線の絵は全体表示の大きさで一度だけ作る（大きすぎる絵はスマホで出ないので上限あり） */
   function paintBase() {
-    const s = scaleNow() * dpr; base.width = Math.ceil((m.size[0] + 24) * s); base.height = Math.ceil((m.size[1] + 24) * s);
-    const c = base.getContext('2d'); c.scale(s, s); c.translate(12, 12); drawWalls(c, m, z, shape.line);
+    const k = Math.min(fit * dpr, Math.sqrt(8e6 / ((m.size[0] + 24) * (m.size[1] + 24))));
+    base.width = Math.ceil((m.size[0] + 24) * k); base.height = Math.ceil((m.size[1] + 24) * k); base.k = k;
+    const c = base.getContext('2d'); c.scale(k, k); c.translate(12, 12); drawWalls(c, m, z, shape.line);
   }
 
   /* 玉の位置と、部屋から部屋への道 */
@@ -151,7 +167,7 @@
   function step(dt) {
     if (tWin) return;
     if (!leg && !queue.length && pts.length) { aim(pts.length > 1 ? pts.shift() : pts[0]); if (!down && pts.length === 1) pts.length = 0; }
-    if (!leg && !queue.length && zoomed && down && finger) aim(world(finger));
+    if (!leg && !queue.length && zoomed() && down && finger) aim(world(finger));
     let go = dt * (8 + 2.2 * queue.length + pts.length * 0.5);
     while (go > 0) {
       if (!leg) { if (!queue.length) break; const b = queue.shift(); leg = { a: cur, b, p: way(cur, b), t: 0, back: trail.at(-2) === b }; if (!moved) { moved = true; $('#tip').classList.add('off'); } }
@@ -166,7 +182,7 @@
   }
   function win() {
     tWin = performance.now(); queue = []; pts = []; hint = null; won[shape.id + level] = 1; save('won3', won);
-    if (zoomed) { zoomed = false; resize(); }
+    view = whole(); syncZoom();
     $('#tools').hidden = true; $('#done').hidden = false; $('#harder').hidden = level === 2; $('#say').textContent = 'ゴール！';
     requestAnimationFrame(() => resize());
   }
@@ -189,7 +205,7 @@
     raf = requestAnimationFrame(frame); const dt = Math.min(1 / 30, (now - last) / 1000 || 0); last = now; step(dt); draw(now, dt);
   }
   function draw(now, dt) {
-    const g = goal(), k = zoomed ? 1 - Math.exp(-dt * 7) : 1; view.s = g.s; view.x += (g.x - view.x) * k; view.y += (g.y - view.y) * k;
+    follow(dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.setTransform(view.s * dpr, 0, 0, view.s * dpr, view.x * dpr, view.y * dpr); ctx.lineCap = ctx.lineJoin = 'round';
     cloth(ctx, m);
@@ -213,7 +229,8 @@
     // 線
     if (age < 1.15 && !calm) growing(age);
     else if (tWin && !calm) rippling((now - tWin) / 1000);
-    else ctx.drawImage(base, -12, -12, base.width / scaleNow() / dpr, base.height / scaleNow() / dpr);
+    else if (view.s * dpr > base.k * 1.1) drawWalls(ctx, m, z, shape.line);   // 大きく見るときは線を直接かく（ぼやけない）
+    else ctx.drawImage(base, -12, -12, base.width / base.k, base.height / base.k);
     if (!tWin) flag(gc[0], gc[1], w, now);
     if (moved) { ctx.beginPath(); ctx.arc(sc[0], sc[1], w * 0.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = w * 0.09; ctx.strokeStyle = shape.pop; ctx.stroke(); }
     // 玉
@@ -301,10 +318,28 @@
   let finger = null;
   const world = f => [(f[0] - view.x) / view.s, (f[1] - view.y) / view.s];
   const put = e => { const r = cv.getBoundingClientRect(); finger = [e.clientX - r.left, e.clientY - r.top]; const p = world(finger), l = pts.at(-1); if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > m.w * 0.25) pts.push(p); };
-  let pid = null;
-  cv.onpointerdown = e => { if (tWin || pid !== null) return; pid = e.pointerId; down = true; pts = []; try { cv.setPointerCapture(pid); } catch (x) {} put(e); };
-  cv.onpointermove = e => { if (e.pointerId === pid && !tWin) (e.getCoalescedEvents?.() || []).concat(e).forEach(put); };
-  cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId === pid) { pid = null; down = false; finger = null; } };
+  let pid = null, pinch = null;
+  const touches = new Map();
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const two = () => { const [a, b] = [...touches.values()]; return { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])) }; };
+  const stopTrace = () => { pid = null; down = false; finger = null; pts = []; };
+  cv.onpointerdown = e => {
+    if (e.isPrimary) { touches.clear(); pinch = null; stopTrace(); }
+    touches.set(e.pointerId, at(e)); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (touches.size === 2) { stopTrace(); queue = []; pinch = two(); }   // 2本目が触れたら、なぞるのをやめて拡大・移動
+    else if (touches.size === 1 && !tWin) { pid = e.pointerId; down = true; put(e); }
+  };
+  cv.onpointermove = e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, at(e));
+    if (touches.size > 1) { const n = two(); if (pinch) scaleAt(view.s * n.d / pinch.d, pinch.mid, n.mid); pinch = n; }
+    else if (e.pointerId === pid && !tWin) (e.getCoalescedEvents?.() || []).concat(e).forEach(put);
+  };
+  cv.onpointerup = cv.onpointercancel = e => {
+    touches.delete(e.pointerId); pinch = touches.size > 1 ? two() : null;
+    if (e.pointerId === pid) stopTrace();
+  };
+  cv.addEventListener('wheel', e => { e.preventDefault(); scaleAt(view.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), at(e)); }, { passive: false });
   cv.oncontextmenu = e => e.preventDefault();
   addEventListener('keydown', e => {
     const v = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -314,13 +349,14 @@
     if (b !== null) queue.push(b);
   });
   $('#back').onclick = $('#other').onclick = showPick;
-  $('#retry').onclick = () => { reset(); pid = null; };
+  $('#retry').onclick = () => { reset(); touches.clear(); };
   $('#next').onclick = $('#again').onclick = () => start(shape);
   $('#harder').onclick = () => { level = Math.min(2, level + 1); save('level3', level); start(shape); };
-  $('#hint').onclick = () => { if (tWin) return; const at = queue.at(-1) ?? leg?.b ?? cur; hint = Maze.pathTo(Maze.bfs(z.adj, at).p, z.goal).slice(0, 7); if (!moved) $('#tip').classList.add('off'); };
-  $('#zoom').onclick = () => { zoomed = !zoomed; resize(); };
+  $('#hint').onclick = () => { if (tWin) return; const at = queue.at(-1) ?? leg?.b ?? cur; hint = Maze.pathTo(Maze.bfs(z.adj, at).p, z.goal).slice(0, 7);
+    const [bx, by] = ball(), sx = view.x + bx * view.s, sy = view.y + by * view.s; if (sx < 0 || sx > W || sy < 0 || sy > H) centerBall(view.s); if (!moved) $('#tip').classList.add('off'); };
+  $('#zoom').onclick = () => { if (zoomed()) { view = whole(); syncZoom(); } else centerBall(Math.max(40 / m.w, fit * 2)); };
   addEventListener('resize', resize); new ResizeObserver(resize).observe($('#stage'));
   document.fonts?.ready.then(() => { if (!$('#pick').hidden) paintTiles(); });
   syncLevels(); paintTiles();
-  window.__G = { paper: a => buildPaper(a), get s() { return { shape: shape?.id, level, cur, start: z?.start, goal: z?.goal, path: z?.path, won: !!tWin, moved, zoomed, busy: !!(leg || queue?.length || pts?.length), px: m ? fit * m.w : 0 }; }, start: (id, lv, seed) => { level = lv; start(SHAPES.find(s => s.id === id), seed); }, screen: c => { const r = cv.getBoundingClientRect(); return [r.left + view.x + c[0] * view.s, r.top + view.y + c[1] * view.s]; }, route: a => route(a), cells: () => m.cells, drawMaze, D, ahead: () => Maze.pathTo(Maze.bfs(z.adj, cur).p, z.goal)[1] };
+  window.__G = { paper: a => buildPaper(a), get s() { return { shape: shape?.id, level, cur, start: z?.start, goal: z?.goal, path: z?.path, won: !!tWin, moved, zoomed: m ? zoomed() : false, view: { ...view }, busy: !!(leg || queue?.length || pts?.length), px: m ? fit * m.w : 0 }; }, start: (id, lv, seed) => { level = lv; start(SHAPES.find(s => s.id === id), seed); }, screen: c => { const r = cv.getBoundingClientRect(); return [r.left + view.x + c[0] * view.s, r.top + view.y + c[1] * view.s]; }, route: a => route(a), cells: () => m.cells, drawMaze, D, ahead: () => Maze.pathTo(Maze.bfs(z.adj, cur).p, z.goal)[1] };
 })();
