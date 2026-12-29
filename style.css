@@ -1,6 +1,6 @@
 @font-face{font-family:"BIZ UDPGothic";font-weight:400;src:url(fonts/udp-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"BIZ UDPGothic";font-weight:700;src:url(fonts/udp-700.woff2) format("woff2");font-display:swap}
-:root{--dye:#2a4fa0;--ink:#1c2440}
+:root{--dye:#586f9e;--ink:#3f4059;--paper:#f7f3ec}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overscroll-behavior:none}
@@ -11,12 +11,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 main{height:100vh;height:100dvh;display:grid}
 
 /* 形を選ぶ画面：手ぬぐいを並べた棚 */
-#pick{grid-template-rows:auto 1fr;overflow:auto}
+#pick{grid-template-rows:auto 1fr;overflow:auto;background:var(--paper)}
 #pick header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 24px;padding:12px 20px}
 h1{font-size:clamp(26px,4.2vw,38px);line-height:1.3;margin:0;font-weight:700}
 h1 rt{font-size:.36em}
-#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(132px,1fr)}
-.tile{position:relative;background:var(--c);color:#fff;padding:0;overflow:hidden}
+#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(132px,1fr);gap:10px;padding:0 10px 10px}
+.tile{position:relative;background:var(--c);color:#fff;padding:0;overflow:hidden;border-radius:22px}
 .tile canvas{position:absolute;inset:0;width:100%;height:100%;transition:transform .25s}
 .tile:active canvas{transform:scale(.95)}
 @media(hover:hover){.tile:hover canvas{transform:scale(1.04)}}
@@ -24,7 +24,7 @@ h1 rt{font-size:.36em}
 .tile i{position:absolute;right:9px;top:9px;width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .tile i svg{width:20px;height:20px;fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 
-.levels{display:flex;background:#e9ebf1;border-radius:26px;padding:4px}
+.levels{display:flex;background:#e9e3da;border-radius:26px;padding:4px}
 .levels button{min-height:50px;padding:2px 18px;border-radius:22px;font-weight:700;white-space:nowrap}
 .levels button[aria-pressed=true]{background:var(--ink);color:#fff}
 
@@ -81,7 +81,7 @@ h1 rt{font-size:.36em}
 
 /* スタート（丸）とゴール（旗）の見本 */
 #tip i{display:inline-block;vertical-align:-.1em;margin-right:4px}
-#tip .dot{width:.95em;height:.95em;border-radius:50%;background:#ffd21f;border:.18em solid var(--ink);box-shadow:0 0 0 2px #fff}
+#tip .dot{width:.95em;height:.95em;border-radius:50%;background:#f4cb55;border:.18em solid var(--ink);box-shadow:0 0 0 2px #fff}
 #tip .flg{width:.85em;height:.7em;background:#fff;clip-path:polygon(0 0,100% 30%,14% 62%,14% 100%,0 100%)}
 #print ruby{white-space:nowrap}
 
@@ -89,7 +89,7 @@ h1 rt{font-size:.36em}
 #ask{border:0;border-radius:20px;padding:20px;text-align:center;color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.35)}
 #ask::backdrop{background:rgb(0 0 0/.45)}
 #ask p{margin:0 0 12px;font-weight:700;font-size:22px}
-#ask button{display:block;width:240px;min-height:56px;margin:8px auto;border-radius:28px;background:#e9ebf1;font-weight:700}
+#ask button{display:block;width:240px;min-height:56px;margin:8px auto;border-radius:28px;background:#e9e3da;font-weight:700}
 #ask #p0{background:none;font-weight:400}
 #paper{display:none}
 @media print{

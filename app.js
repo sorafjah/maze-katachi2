@@ -4,14 +4,15 @@
   const R = (k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`;
   // 地の色（線の色も同じ）と、なぞった道の色
   const SHAPES = [
-    ['heart', 'ハート', '#c52c4b', '#1f8fd6'], ['star', R('星', 'ほし'), '#2a4fa0', '#f28a00'],
-    ['rabbit', 'ウサギ', '#7d4696', '#f28a00'], ['car', 'クルマ', '#0b7080', '#f0602a'],
-    ['fish', R('魚', 'さかな'), '#1868a6', '#f56a3a'], ['whale', 'クジラ', '#27446f', '#ef8200'],
-    ['butterfly', 'チョウ', '#b94a0c', '#1f86cf'], ['flower', R('花', 'はな'), '#b5307c', '#169c78'],
-    ['apple', 'リンゴ', '#a92328', '#2b93d6'], ['mushroom', 'キノコ', '#7f4527', '#1797bb'],
-    ['rocket', 'ロケット', '#473b96', '#f47d1c'], ['turtle', 'カメ', '#1f7046', '#ef7020'],
-  ].map(([id, name, dye, pop]) => ({ id, name, dye, pop }));
-  const LEVELS = ['ふつう', R('難', 'むずか') + 'しい', 'とても' + R('難', 'むずか') + 'しい'];
+    ['heart', 'ハート', '#b5606f', '#3f8fa8'], ['star', R('星', 'ほし'), '#586f9e', '#e2973c'],
+    ['rabbit', 'ウサギ', '#82699a', '#e2973c'], ['car', 'クルマ', '#487d85', '#dd7357'],
+    ['fish', R('魚', 'さかな'), '#497a9e', '#dd7357'], ['whale', 'クジラ', '#56678a', '#e2973c'],
+    ['butterfly', 'チョウ', '#ac6a49', '#3f8fa8'], ['flower', R('花', 'はな'), '#a55f86', '#479a86'],
+    ['apple', 'リンゴ', '#a75457', '#3f8fa8'], ['mushroom', 'キノコ', '#8b6754', '#3f93a8'],
+    ['rocket', 'ロケット', '#6d6495', '#e2883f'], ['turtle', 'カメ', '#527b65', '#dd8148'],
+  ].map(([id, name, dye, pop]) => ({ id, name, dye, pop,
+    line: '#' + [1, 3, 5].map(i => Math.round(parseInt(dye.substr(i, 2), 16) * 0.65 + parseInt('#3f4059'.substr(i, 2), 16) * 0.35).toString(16).padStart(2, '0')).join('') }));   // 迷路の線は地より少しこく
+  const LEVELS = ['やさしい', 'ふつう', 'むずかしい'];
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('katachi2-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('katachi2-' + k, JSON.stringify(v)); } catch (e) {} };
@@ -53,7 +54,7 @@
       cv.width = r.width * q; cv.height = r.height * q;
       const c = cv.getContext('2d'), foot = 34, sc = Math.min((r.width - 26) / m.size[0], (r.height - foot - 14) / m.size[1]);
       c.scale(q, q); c.translate((r.width - m.size[0] * sc) / 2, 11 + (r.height - foot - 14 - m.size[1] * sc) / 2); c.scale(sc, sc);
-      drawMaze(c, m, Maze.make(m, 0, 11 + k), s.dye, Math.max(1, 0.24 / sc));
+      drawMaze(c, m, Maze.make(m, 0, 11 + k), s.line, Math.max(1, 0.24 / sc));
       b.querySelector('i')?.remove();
       if (won[s.id + level]) b.insertAdjacentHTML('beforeend', '<i role="img" aria-label="クリア"><svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg></i>');
     });
@@ -118,7 +119,7 @@
   }
   function paintBase() {
     const s = scaleNow() * dpr; base.width = Math.ceil((m.size[0] + 24) * s); base.height = Math.ceil((m.size[1] + 24) * s);
-    const c = base.getContext('2d'); c.scale(s, s); c.translate(12, 12); drawWalls(c, m, z, shape.dye);
+    const c = base.getContext('2d'); c.scale(s, s); c.translate(12, 12); drawWalls(c, m, z, shape.line);
   }
 
   /* 玉の位置と、部屋から部屋への道 */
@@ -181,7 +182,7 @@
     const h = w * 0.62, b = y + w * 0.3, k = calm ? 0 : Math.sin(t / 260) * w * 0.03;
     ctx.fillStyle = shape.pop;
     ctx.beginPath(); ctx.moveTo(x - w * 0.14, b - h); ctx.quadraticCurveTo(x + w * 0.06, b - h - k, x + w * 0.27, b - h * 0.72 + k); ctx.lineTo(x - w * 0.14, b - h * 0.42); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - w * 0.15, b); ctx.lineTo(x - w * 0.15, b - h); ctx.lineWidth = w * 0.075; ctx.strokeStyle = '#1c2440'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - w * 0.15, b); ctx.lineTo(x - w * 0.15, b - h); ctx.lineWidth = w * 0.075; ctx.strokeStyle = '#3f4059'; ctx.stroke();
   }
   let last = 0;
   function frame(now) {
@@ -207,7 +208,7 @@
     else { line = route(trail); if (leg) line.push(...along(leg.p, leg.t)); }
     if (line.length > 1) stroke(line, w * 0.34, shape.pop);
     // ヒント：次に進む所
-    if (hint) { const p = route(hint); let acc = 0; ctx.fillStyle = '#1c2440';
+    if (hint) { const p = route(hint); let acc = 0; ctx.fillStyle = '#3f4059';
       for (let i = 1, n = 0; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); while (acc < L) { const u = acc / L, r = w * (0.075 + (calm ? 0.02 : 0.045 * Math.max(0, Math.sin(now / 170 - n * 0.7)))); ctx.beginPath(); ctx.arc(p[i - 1][0] + (p[i][0] - p[i - 1][0]) * u, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u, r, 0, 7); ctx.fill(); acc += w * 0.36; n++; } acc -= L; } }
     // 線
     if (age < 1.15 && !calm) growing(age);
@@ -217,12 +218,12 @@
     if (moved) { ctx.beginPath(); ctx.arc(sc[0], sc[1], w * 0.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = w * 0.09; ctx.strokeStyle = shape.pop; ctx.stroke(); }
     // 玉
     const pr = w * 0.24;
-    ctx.beginPath(); ctx.arc(b[0], b[1], pr, 0, 7); ctx.fillStyle = '#1c2440'; ctx.fill();
-    ctx.beginPath(); ctx.arc(b[0], b[1], pr * 0.62, 0, 7); ctx.fillStyle = '#ffd21f'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b[0], b[1], pr, 0, 7); ctx.fillStyle = '#3f4059'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b[0], b[1], pr * 0.62, 0, 7); ctx.fillStyle = '#f4cb55'; ctx.fill();
   }
   /* はじまり：線が外から内へするすると伸びる */
   function growing(a) {
-    ctx.strokeStyle = ctx.fillStyle = shape.dye;
+    ctx.strokeStyle = ctx.fillStyle = shape.line;
     m.edges.forEach((e, i) => { if (z.hide.has(i) || e[2] === 2) return; const u = Math.min(1, Math.max(0, (a - order[i] * 0.72) / 0.36)); if (!u) return;
       const xy = e[4], n = Math.max(2, Math.ceil(xy.length / 2 * u)); ctx.globalAlpha = u; ctx.beginPath(); poly(ctx, xy.slice(0, n * 2)); ctx.lineWidth = lineW(m, e[2]); ctx.stroke(); });
     ctx.globalAlpha = 1; ink(ctx, m);
@@ -230,11 +231,11 @@
   /* ゴール：旗から波がひろがって、線が波うつ */
   const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
   function rippling(t) {
-    const g = m.cells[z.goal], fade = Math.min(1, t * 1.5), pal = rippling.id === shape.id ? rippling.pal : (rippling.id = shape.id, rippling.pal = Array.from({ length: 9 }, (_, i) => mix(shape.dye, shape.pop, i / 8)));
+    const g = m.cells[z.goal], fade = Math.min(1, t * 1.5), pal = rippling.id === shape.id ? rippling.pal : (rippling.id = shape.id, rippling.pal = Array.from({ length: 9 }, (_, i) => mix(shape.line, shape.pop, i / 8)));
     m.edges.forEach((e, i) => { if (z.hide.has(i) || e[2] === 2) return; const xy = e[4], h = (xy.length >> 2) << 1, d = Math.hypot(xy[h] - g[0], xy[h + 1] - g[1]) / 1000;
       const front = Math.max(0, Math.min(1, (t * 0.9 - d) * 4)), s = (0.5 + 0.5 * Math.sin((d * 2.6 - t * 0.55) * Math.PI * 2)) ** 2 * front * fade;
       ctx.beginPath(); poly(ctx, xy); ctx.strokeStyle = pal[Math.round(s * 8)]; ctx.lineWidth = lineW(m, e[2]) * (1 + s * 0.9); ctx.stroke(); });
-    ctx.fillStyle = ctx.strokeStyle = shape.dye; ink(ctx, m);
+    ctx.fillStyle = ctx.strokeStyle = shape.line; ink(ctx, m);
   }
 
   /* ---- 白黒の印刷 ---- */
