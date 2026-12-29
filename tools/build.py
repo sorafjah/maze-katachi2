@@ -10,7 +10,7 @@ from shapely import STRtree, maximum_inscribed_circle, node
 import shapely
 from shapes import SHAPES, MORE, load
 
-LEVELS = [105, 185, 420]      # めやすの部屋数
+LEVELS = [185, 420, 650]      # めやすの部屋数
 CALM = 16000                 # これより小さい穴は流れに影響させない
 RHO = 0.42                   # すじの丸み・残す中央の広さ（通路幅に対する比）
 L = 1.4                      # 部屋の長さ
@@ -133,11 +133,10 @@ def chop(ls, w):
     return [substring(ls, i/n, (i+1)/n, normalized=True) for i in range(n)]
 
 def build(name, fn, ncell):
-    lev = LEVELS.index(ncell)
     parts, solid, size = load(fn)
     sol = unary_union(solid) if solid else Polygon()
     area = sum(p.difference(sol).area for p in parts)
-    ncell = ncell*(1+(MORE.get(name, 1)-1)*{105: .5, 185: .2, 420: .1}[ncell]); w0 = math.sqrt(area/(ncell*1.35))
+    ncell = ncell*(1+(MORE.get(name, 1)-1)*{185: .2, 420: .1, 650: .05}[ncell]); w0 = math.sqrt(area/(ncell*1.35))
     # 通路の太さを少しずつ変えて、余りがいちばん少ないものを使う
     # 細すぎる部品（この難しさでは道にならないもの）は、となりとつなげる
     def usable(w):
@@ -154,7 +153,7 @@ def build(name, fn, ncell):
     lines = []; flow = []
     feats = [p.boundary for p in ps]
     for P in ps:
-        rs = rings_of(P, w, lev == 0 and name not in ('butterfly', 'mushroom'))
+        rs = rings_of(P, w, False)
         ln = [r.boundary for r in rs]+spokes(rs, w); flow += [r.boundary for r in rs]
         net = shapely.unary_union(ln, grid_size=.02)
         for f in polygonize(net):

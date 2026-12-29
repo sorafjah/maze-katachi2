@@ -11,14 +11,14 @@
     ['apple', 'リンゴ', '#a92328', '#2b93d6'], ['mushroom', 'キノコ', '#7f4527', '#1797bb'],
     ['rocket', 'ロケット', '#473b96', '#f47d1c'], ['turtle', 'カメ', '#1f7046', '#ef7020'],
   ].map(([id, name, dye, pop]) => ({ id, name, dye, pop }));
-  const LEVELS = ['やさしい', 'ふつう', R('難', 'むずか') + 'しい'];
+  const LEVELS = ['ふつう', R('難', 'むずか') + 'しい', 'とても' + R('難', 'むずか') + 'しい'];
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('katachi2-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('katachi2-' + k, JSON.stringify(v)); } catch (e) {} };
 
   // 段階を一つずらしたので、前の記録は一つ下の段階へ引きつぐ（前の「やさしい」は消える）
-  const shift = () => Object.fromEntries(Object.keys(load('won', {})).filter(k => !k.endsWith('0')).map(k => [k.slice(0, -1) + (k.slice(-1) - 1), 1]));
-  let level = Math.min(2, Math.max(0, load('level2', load('level', 1) - 1) | 0)), won = load('won2', null) || shift();
+  const shift = w => Object.fromEntries(Object.keys(w).filter(k => !k.endsWith('0')).map(k => [k.slice(0, -1) + (k.slice(-1) - 1), 1]));
+  let level = Math.min(2, Math.max(0, load('level3', load('level2', 1) - 1) | 0)), won = load('won3', null) || shift(load('won2', null) || shift(load('won', {})));
   const newSeed = () => (Math.random() * 2 ** 31) | 0;
   const poly = (c, xy, close) => { c.moveTo(xy[0], xy[1]); for (let i = 2; i < xy.length; i += 2) c.lineTo(xy[i], xy[i + 1]); if (close) c.closePath(); };
 
@@ -53,7 +53,7 @@
       cv.width = r.width * q; cv.height = r.height * q;
       const c = cv.getContext('2d'), foot = 34, sc = Math.min((r.width - 26) / m.size[0], (r.height - foot - 14) / m.size[1]);
       c.scale(q, q); c.translate((r.width - m.size[0] * sc) / 2, 11 + (r.height - foot - 14 - m.size[1] * sc) / 2); c.scale(sc, sc);
-      drawMaze(c, m, Maze.make(m, level, 11 + k), s.dye, Math.max(1, 0.24 / sc));
+      drawMaze(c, m, Maze.make(m, 0, 11 + k), s.dye, Math.max(1, 0.24 / sc));
       b.querySelector('i')?.remove();
       if (won[s.id + level]) b.insertAdjacentHTML('beforeend', '<i role="img" aria-label="クリア"><svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg></i>');
     });
@@ -61,7 +61,7 @@
   function syncLevels() { $$('[data-lv]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === level)); }
   $$('[data-lv]').forEach(b => b.onclick = () => {
     if (+b.dataset.lv === level) return;
-    level = +b.dataset.lv; save('level2', level); syncLevels();
+    level = +b.dataset.lv; save('level3', level); syncLevels();
     if ($('#pick').hidden) start(shape); else paintTiles();
   });
   tiles.onclick = e => { const b = e.target.closest('.tile'); if (b) start(SHAPES.find(s => s.id === b.dataset.id)); };
@@ -70,7 +70,7 @@
   /* ---- 迷路の画面 ---- */
   const cv = $('#cv'), ctx = cv.getContext('2d'), base = document.createElement('canvas');
   let shape, m, z, raf = 0, W = 0, H = 0, dpr = 1, fit = 1, view = { s: 1, x: 0, y: 0 };
-  let zoomed = false, cur, trail, seen, leg, queue, pts, down, hint, t0, tMove, tWin, moved, order, segs, par;
+  let zoomed = false, cur, trail, seen, leg, queue, pts, down, hint, t0, tWin, moved, order, segs, par;
 
   function start(s, seed = newSeed()) {
     shape = s; m = D[s.id][level]; z = Maze.make(m, level, seed);
@@ -91,7 +91,7 @@
     if (!raf) raf = requestAnimationFrame(frame);
   }
   function reset() {
-    cur = z.start; trail = [cur]; seen = new Set([cur]); leg = null; queue = []; pts = []; down = false; hint = null; moved = false; tWin = 0; tMove = 0;
+    cur = z.start; trail = [cur]; seen = new Set([cur]); leg = null; queue = []; pts = []; down = false; hint = null; moved = false; tWin = 0;
     $('#done').hidden = true; $('#tools').hidden = false; $('#tip').classList.remove('off'); $('#say').textContent = '';
   }
   function resize() {
@@ -153,7 +153,7 @@
     if (!leg && !queue.length && zoomed && down && finger) aim(world(finger));
     let go = dt * (8 + 2.2 * queue.length + pts.length * 0.5);
     while (go > 0) {
-      if (!leg) { if (!queue.length) break; const b = queue.shift(); leg = { a: cur, b, p: way(cur, b), t: 0, back: trail.at(-2) === b }; if (!moved) { moved = true; tMove = performance.now(); $('#tip').classList.add('off'); } }
+      if (!leg) { if (!queue.length) break; const b = queue.shift(); leg = { a: cur, b, p: way(cur, b), t: 0, back: trail.at(-2) === b }; if (!moved) { moved = true; $('#tip').classList.add('off'); } }
       const k = Math.min(go, 1 - leg.t); leg.t += k; go -= k;
       if (leg.t >= 1 - 1e-9) {
         if (leg.back) trail.pop(); else trail.push(leg.b);
@@ -164,7 +164,7 @@
     }
   }
   function win() {
-    tWin = performance.now(); queue = []; pts = []; hint = null; won[shape.id + level] = 1; save('won2', won);
+    tWin = performance.now(); queue = []; pts = []; hint = null; won[shape.id + level] = 1; save('won3', won);
     if (zoomed) { zoomed = false; resize(); }
     $('#tools').hidden = true; $('#done').hidden = false; $('#harder').hidden = level === 2; $('#say').textContent = 'ゴール！';
     requestAnimationFrame(() => resize());
@@ -179,16 +179,9 @@
   function route(cells) { const p = []; for (let i = 1; i < cells.length; i++) p.push(...way(cells[i - 1], cells[i]).slice(i > 1 ? 1 : 0)); return p; }
   function flag(x, y, w, t) {
     const h = w * 0.62, b = y + w * 0.3, k = calm ? 0 : Math.sin(t / 260) * w * 0.03;
-    ctx.fillStyle = shape.pop; ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.arc(x, y, w * (0.4 + (calm ? 0 : 0.03 * Math.sin(t / 400))), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = shape.pop;
     ctx.beginPath(); ctx.moveTo(x - w * 0.14, b - h); ctx.quadraticCurveTo(x + w * 0.06, b - h - k, x + w * 0.27, b - h * 0.72 + k); ctx.lineTo(x - w * 0.14, b - h * 0.42); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(x - w * 0.15, b); ctx.lineTo(x - w * 0.15, b - h); ctx.lineWidth = w * 0.075; ctx.strokeStyle = '#1c2440'; ctx.stroke();
-  }
-  function label(text, x, y, a) {
-    const s = view.s, up = y * s + view.y > 56 ? -1 : 1; ctx.save(); ctx.translate(x, y); ctx.scale(1 / s, 1 / s); ctx.globalAlpha = a;
-    ctx.font = '700 15px "BIZ UDPGothic","Noto Sans CJK JP",sans-serif'; const w = ctx.measureText(text).width + 18, oy = up * (m.w * s * 0.36 + 20);
-    const ox = Math.max(w / 2 + 4 - x * s - view.x, Math.min(W - w / 2 - 4 - x * s - view.x, 0));
-    ctx.fillStyle = '#1c2440'; ctx.beginPath(); ctx.roundRect(ox - w / 2, oy - 13, w, 26, 13); ctx.fill(); ctx.beginPath(); ctx.moveTo(-6, oy - up * 12); ctx.lineTo(6, oy - up * 12); ctx.lineTo(0, oy - up * 20); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, ox, oy + 1); ctx.restore();
   }
   let last = 0;
   function frame(now) {
@@ -200,6 +193,12 @@
     ctx.setTransform(view.s * dpr, 0, 0, view.s * dpr, view.x * dpr, view.y * dpr); ctx.lineCap = ctx.lineJoin = 'round';
     cloth(ctx, m);
     const w = m.w, b = ball(), age = (now - t0) / 900;
+    const gc = m.cells[z.goal], sc = m.cells[z.start];
+    // 見つけるための光は、線より下にしく（線をかくさない）
+    const glow = (x, y, r, a) => { ctx.globalAlpha = a; ctx.fillStyle = shape.pop; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; };
+    const far = Math.max(w, 18 / view.s);
+    if (!tWin) glow(gc[0], gc[1], far * 1.1, 0.4);
+    if (!moved) { const u = calm ? 0.4 : (now / 1300) % 1; glow(b[0], b[1], far * (0.5 + u * 1.3), (1 - u) * 0.6); }
     // 前に通って引き返した道は、うすく残す
     ctx.globalAlpha = 0.17; const on = new Set(trail); for (const c of seen) if (!on.has(c)) stroke(way(par[c], c), w * 0.34, shape.pop); ctx.globalAlpha = 1;
     // いまの道
@@ -214,16 +213,12 @@
     if (age < 1.15 && !calm) growing(age);
     else if (tWin && !calm) rippling((now - tWin) / 1000);
     else ctx.drawImage(base, -12, -12, base.width / scaleNow() / dpr, base.height / scaleNow() / dpr);
-    const gc = m.cells[z.goal], sc = m.cells[z.start];
     if (!tWin) flag(gc[0], gc[1], w, now);
     if (moved) { ctx.beginPath(); ctx.arc(sc[0], sc[1], w * 0.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = w * 0.09; ctx.strokeStyle = shape.pop; ctx.stroke(); }
     // 玉
     const pr = w * 0.24;
-    if (!moved && !calm) { const u = (now / 1300) % 1; ctx.globalAlpha = (1 - u) * 0.55; ctx.beginPath(); ctx.arc(b[0], b[1], pr * (1 + u * 1.6), 0, 7); ctx.fillStyle = shape.pop; ctx.fill(); ctx.globalAlpha = 1; }
     ctx.beginPath(); ctx.arc(b[0], b[1], pr, 0, 7); ctx.fillStyle = '#1c2440'; ctx.fill();
     ctx.beginPath(); ctx.arc(b[0], b[1], pr * 0.62, 0, 7); ctx.fillStyle = '#ffd21f'; ctx.fill();
-    const la = tMove ? 1 - (now - tMove) / 500 : 1;
-    if (la > 0 && !tWin) { label('スタート', sc[0], sc[1], la); label('ゴール', gc[0], gc[1], la); }
   }
   /* はじまり：線が外から内へするすると伸びる */
   function growing(a) {
@@ -241,6 +236,65 @@
       ctx.beginPath(); poly(ctx, xy); ctx.strokeStyle = pal[Math.round(s * 8)]; ctx.lineWidth = lineW(m, e[2]) * (1 + s * 0.9); ctx.stroke(); });
     ctx.fillStyle = ctx.strokeStyle = shape.dye; ink(ctx, m);
   }
+
+  /* ---- 白黒の印刷 ---- */
+  const PAD = 130;
+  /* 外がわの部屋のうち、矢印と文字を形の外に置ける所 */
+  function doors() {
+    const c = document.createElement('canvas').getContext('2d'); c.beginPath(); m.out.concat(m.deco).forEach(p => poly(c, p, 1));
+    const free = (x, y) => !c.isPointInPath(x, y) && x > -PAD + 70 && x < m.size[0] + PAD - 70 && y > -PAD + 24 && y < m.size[1] + PAD - 24;
+    const out = new Map();
+    m.edges.forEach(e => {
+      if (e[0] >= 0 || e[1] < 0) return;
+      const cell = m.cells[e[1]], p = Maze.mid(e[4]), dx = p[0] - cell[0], dy = p[1] - cell[1], l = Math.hypot(dx, dy) || 1, n = [dx / l, dy / l];
+      const at = d => [p[0] + n[0] * d, p[1] + n[1] * d];
+      for (let d = 8; d <= 90; d += 6) if (!free(...at(d))) return;
+      const t = at(96);
+      if (![-60, 0, 60].every(a => [-18, 18].every(b => free(t[0] + a, t[1] + b)))) return;
+      out.set(e[1], { p, n, t, at });
+    });
+    return out;
+  }
+  function sheet(q, d, answer) {
+    const c2 = document.createElement('canvas'), k = 2400 / (m.size[0] + PAD * 2);
+    c2.width = 2400; c2.height = Math.ceil((m.size[1] + PAD * 2) * k);
+    const c = c2.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, c2.width, c2.height);
+    c.scale(k, k); c.translate(PAD, PAD); drawMaze(c, m, q, '#000');
+    c.lineWidth = 4; c.strokeStyle = '#000'; c.beginPath(); m.deco.forEach(p => poly(c, p, 1)); c.stroke();
+    if (answer) {
+      const cells = m.cells, p = [];
+      for (let i = 1; i < q.path.length; i++) {
+        const a = q.path[i - 1], b = q.path[i], e = m.edges[q.adj[a].find(v => v[0] === b)[1]], mid = Maze.mid(e[4]), va = e[0] === a ? e[5] : e[6], vb = e[0] === b ? e[5] : e[6];
+        if (i === 1) p.push(cells[a]); if (va) p.push(va); p.push(mid); if (vb) p.push(vb); p.push(cells[b]);
+      }
+      c.beginPath(); c.moveTo(d.get(q.start).p[0], d.get(q.start).p[1]); p.forEach(v => c.lineTo(v[0], v[1])); c.lineTo(...d.get(q.goal).p);
+      c.lineWidth = m.w * 0.36; c.strokeStyle = '#8a8a8a'; c.stroke();
+    }
+    // スタートとゴールは、形の外に矢印で示す
+    [[q.start, 'スタート', true], [q.goal, 'ゴール', false]].forEach(([cell, text, inward]) => {
+      const { t, at, n, p } = d.get(cell);
+      // 外わくをあけて、入口と出口にする
+      const h = m.w * 0.34; c.lineCap = 'butt'; c.strokeStyle = '#fff'; c.lineWidth = 18; c.beginPath(); c.moveTo(p[0] - n[1] * h, p[1] + n[0] * h); c.lineTo(p[0] + n[1] * h, p[1] - n[0] * h); c.stroke(); c.lineCap = 'round';
+      const a = at(inward ? 70 : 14), b = at(inward ? 14 : 70);
+      c.strokeStyle = c.fillStyle = '#000'; c.lineWidth = 9; c.beginPath(); c.moveTo(...a); c.lineTo(b[0], b[1]); c.stroke();
+      const u = inward ? [-n[0], -n[1]] : n;
+      c.beginPath(); c.moveTo(b[0] + u[0] * 8, b[1] + u[1] * 8); c.lineTo(b[0] - u[0] * 20 - u[1] * 17, b[1] - u[1] * 20 + u[0] * 17); c.lineTo(b[0] - u[0] * 20 + u[1] * 17, b[1] - u[1] * 20 - u[0] * 17); c.fill();
+      c.font = '700 34px "BIZ UDPGothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, t[0], t[1]);
+    });
+    return c2.toDataURL('image/png');
+  }
+  function buildPaper(withAnswer) {
+    const d = doors(), q = Maze.make(m, level, z.seed, new Set(d.keys()));
+    const page = ans => `<section class="page"><header><h2>${shape.name}の${R('迷路', 'めいろ')}${ans ? '（' + R('答', 'こた') + 'え）' : ''}<small>${LEVELS[level]}</small></h2><p>${R('名前', 'なまえ')}</p></header><img alt="" src="${sheet(q, d, ans)}"></section>`;
+    $('#paper').innerHTML = page(false) + (withAnswer ? page(true) : '');
+  }
+  async function print(withAnswer) {
+    $('#ask').close(); buildPaper(withAnswer);
+    await Promise.all($$('#paper img').map(i => i.decode().catch(() => {})));
+    window.print();
+  }
+  $('#print').onclick = () => $('#ask').showModal();
+  $('#p1').onclick = () => print(false); $('#p2').onclick = () => print(true); $('#p0').onclick = () => $('#ask').close();
 
   /* ---- 操作 ---- */
   let finger = null;
@@ -261,11 +315,11 @@
   $('#back').onclick = $('#other').onclick = showPick;
   $('#retry').onclick = () => { reset(); pid = null; };
   $('#next').onclick = $('#again').onclick = () => start(shape);
-  $('#harder').onclick = () => { level = Math.min(2, level + 1); save('level2', level); start(shape); };
+  $('#harder').onclick = () => { level = Math.min(2, level + 1); save('level3', level); start(shape); };
   $('#hint').onclick = () => { if (tWin) return; const at = queue.at(-1) ?? leg?.b ?? cur; hint = Maze.pathTo(Maze.bfs(z.adj, at).p, z.goal).slice(0, 7); if (!moved) $('#tip').classList.add('off'); };
   $('#zoom').onclick = () => { zoomed = !zoomed; resize(); };
   addEventListener('resize', resize); new ResizeObserver(resize).observe($('#stage'));
   document.fonts?.ready.then(() => { if (!$('#pick').hidden) paintTiles(); });
   syncLevels(); paintTiles();
-  window.__G = { get s() { return { shape: shape?.id, level, cur, start: z?.start, goal: z?.goal, path: z?.path, won: !!tWin, moved, zoomed, busy: !!(leg || queue?.length || pts?.length), px: m ? fit * m.w : 0 }; }, start: (id, lv, seed) => { level = lv; start(SHAPES.find(s => s.id === id), seed); }, screen: c => { const r = cv.getBoundingClientRect(); return [r.left + view.x + c[0] * view.s, r.top + view.y + c[1] * view.s]; }, route: a => route(a), cells: () => m.cells, drawMaze, D, ahead: () => Maze.pathTo(Maze.bfs(z.adj, cur).p, z.goal)[1] };
+  window.__G = { paper: a => buildPaper(a), get s() { return { shape: shape?.id, level, cur, start: z?.start, goal: z?.goal, path: z?.path, won: !!tWin, moved, zoomed, busy: !!(leg || queue?.length || pts?.length), px: m ? fit * m.w : 0 }; }, start: (id, lv, seed) => { level = lv; start(SHAPES.find(s => s.id === id), seed); }, screen: c => { const r = cv.getBoundingClientRect(); return [r.left + view.x + c[0] * view.s, r.top + view.y + c[1] * view.s]; }, route: a => route(a), cells: () => m.cells, drawMaze, D, ahead: () => Maze.pathTo(Maze.bfs(z.adj, cur).p, z.goal)[1] };
 })();

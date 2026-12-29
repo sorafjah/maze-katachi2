@@ -10,8 +10,9 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const GOAL_LEN = [0.36, 0.38, 0.42];       // 正解の道の長さ（部屋数に対する割合）
-  const HARD = 2;                            // いちばん上の段階は、分かれ道と深い行き止まりを増やす
+  const GOAL_LEN = [0.38, 0.42, 0.45];       // 正解の道の長さ（部屋数に対する割合）
+  const HARD = 1;                            // 難しいから上は、分かれ道と深い行き止まりを増やす
+  const BIAS = [[0.75, 0.5], [0.45, 0.12], [0.4, 0.06]];
 
   /* どの部屋も必ず一本の道でつながる木を作る（だから必ず解ける） */
   function carve(m, rand, level) {
@@ -22,7 +23,7 @@
       if (!e[3]) return;
       // すじは長く残し、部品の境目（太い線）はなるべく開けない
       // むずかしいでは、すじもよく開けて、輪をたどるだけでは進めないようにする
-      const [rim, arc] = level === HARD ? [0.45, 0.12] : [0.75, 0.5];
+      const [rim, arc] = BIAS[level];
       cand.push([rand() + (e[2] === 1 ? rim : e[3] === 2 ? arc : 0), i]);
     });
     cand.sort((a, b) => a[0] - b[0]);
@@ -65,13 +66,14 @@
     return hide;
   }
 
-  function make(m, level, seed) {
+  /* allow: スタートとゴールに使える部屋（印刷では外がわの部屋だけ） */
+  function make(m, level, seed, allow) {
     const rand = rng(seed), n = m.cells.length, C = m.cells;
     const span = Math.max(m.size[0], m.size[1]), target = Math.round(n * GOAL_LEN[level]);
     let best = null;
-    for (let k = 0; k < (level === HARD ? 60 : 24); k++) {
+    for (let k = 0; k < (level >= HARD ? 48 : 24); k++) {
       const t = carve(m, rand, level);
-      const ends = []; t.adj.forEach((a, i) => { if (a.length === 1 && C[i][2] >= 0.36) ends.push(i); });
+      const ends = []; t.adj.forEach((a, i) => { if (allow ? allow.has(i) : a.length === 1 && C[i][2] >= 0.36) ends.push(i); });
       for (let j = 0; j < 4 && ends.length > 1; j++) {
         const s = ends[Math.floor(rand() * ends.length)], { d, p } = bfs(t.adj, s);
         for (const g of ends) {
@@ -79,7 +81,7 @@
           const far = Math.hypot(C[g][0] - C[s][0], C[g][1] - C[s][1]) / span;
           if (far < 0.4) continue;
           let score = Math.abs(d[g] - target) / target + (0.7 - Math.min(0.7, far)) * 0.8 + rand() * 0.1;
-          if (level === HARD && (!best || score - 2 < best.score)) score -= Math.min(2, lure(t.adj, pathTo(p, g)) * 0.6);
+          if (level >= HARD && (!best || score - 2 < best.score)) score -= Math.min(2, lure(t.adj, pathTo(p, g)) * 0.6);
           if (!best || score < best.score) best = { score, t, s, g, p };
         }
       }

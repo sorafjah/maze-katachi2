@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>カタチ迷路２</title>
-<meta name="claude:search" content="ハートや星、ウサギ、クルマなど12の形をした迷路で遊ぶアプリ。中の線も形に沿って流れる。形と3段階の難しさを選び、丸を指でなぞって旗まで動かす。手ぬぐいのような2色の画面。">
+<meta name="claude:search" content="ハートや星、ウサギ、クルマなど12の形をした迷路で遊ぶアプリ。中の線も形に沿って流れる。白黒で印刷もできる。形と3段階の難しさを選び、丸を指でなぞって旗まで動かす。手ぬぐいのような2色の画面。">
 <meta name="description" content="ハートや星、ウサギやクルマの形をした迷路。中の線も形に沿って流れます。">
 <meta property="og:title" content="カタチ迷路２">
 <meta property="og:description" content="ハートや星、ウサギやクルマの形をした迷路。中の線も形に沿って流れます。">
@@ -26,9 +26,10 @@
   <div class="bar top">
     <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span><ruby>形<rt>かたち</rt></ruby>を<ruby>選<rt>えら</rt></ruby>ぶ</span></button>
     <div class="levels" role="group" aria-label="難しさ"></div>
+    <button id="print" aria-label="印刷"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/></svg><span><ruby>印刷<rt>いんさつ</rt></ruby></span></button>
   </div>
   <div id="stage"><canvas id="cv" tabindex="0" aria-label="迷路。丸を旗まで動かす"></canvas>
-    <p id="tip"><ruby>丸<rt>まる</rt></ruby>を<ruby>指<rt>ゆび</rt></ruby>でなぞって、<ruby>旗<rt>はた</rt></ruby>まで<ruby>動<rt>うご</rt></ruby>かそう</p>
+    <p id="tip"><i class="dot"></i><ruby>丸<rt>まる</rt></ruby>を<ruby>指<rt>ゆび</rt></ruby>でなぞって、<i class="flg"></i><ruby>旗<rt>はた</rt></ruby>まで<ruby>動<rt>うご</rt></ruby>かそう</p>
   </div>
   <div class="bar bottom" id="tools">
     <button id="retry"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg><span>はじめから</span></button>
@@ -44,6 +45,13 @@
   </div>
   <p id="say" role="status"></p>
 </main>
+<dialog id="ask">
+  <p><ruby>白黒<rt>しろくろ</rt></ruby>で<ruby>印刷<rt>いんさつ</rt></ruby>する</p>
+  <button id="p1"><ruby>迷路<rt>めいろ</rt></ruby>だけ</button>
+  <button id="p2"><ruby>答<rt>こた</rt></ruby>えもつける（2まい）</button>
+  <button id="p0">やめる</button>
+</dialog>
+<div id="paper"></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>

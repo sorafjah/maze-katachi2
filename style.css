@@ -69,9 +69,39 @@ h1 rt{font-size:.36em}
   .levels button{padding:2px 13px}
   .bar{gap:6px;padding:8px}
   .bar>button{padding:4px 11px}
-  #back span{display:none}
+  #back span,#print span{display:none}
+  #play .top{gap:4px}
+  #play .levels{flex:1;justify-content:space-between}
+  #play .levels button{flex:auto;padding:2px 4px;font-size:14px}
   .bottom>button{flex:1 1 0;flex-direction:column;gap:0;font-size:13px;border-radius:18px;min-height:62px;padding:4px}
   #done{flex-wrap:wrap}#done strong{flex:1 0 100%;text-align:center;margin:0;font-size:26px}
   #done>button{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* スタート（丸）とゴール（旗）の見本 */
+#tip i{display:inline-block;vertical-align:-.1em;margin-right:4px}
+#tip .dot{width:.95em;height:.95em;border-radius:50%;background:#ffd21f;border:.18em solid var(--ink);box-shadow:0 0 0 2px #fff}
+#tip .flg{width:.85em;height:.7em;background:#fff;clip-path:polygon(0 0,100% 30%,14% 62%,14% 100%,0 100%)}
+#print ruby{white-space:nowrap}
+
+/* 白黒の印刷 */
+#ask{border:0;border-radius:20px;padding:20px;text-align:center;color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.35)}
+#ask::backdrop{background:rgb(0 0 0/.45)}
+#ask p{margin:0 0 12px;font-weight:700;font-size:22px}
+#ask button{display:block;width:240px;min-height:56px;margin:8px auto;border-radius:28px;background:#e9ebf1;font-weight:700}
+#ask #p0{background:none;font-weight:400}
+#paper{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{height:auto;background:#fff;color:#000}
+  main,dialog{display:none!important}
+  #paper{display:block}
+  .page{break-after:page;break-inside:avoid;height:265mm;overflow:hidden}
+  .page:last-child{break-after:auto}
+  .page header{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
+  .page h2{margin:0;font-size:20pt}
+  .page h2 small{font-size:12pt;font-weight:400;margin-left:4mm}
+  .page p{margin:0;font-size:13pt;width:70mm;flex:none;border-bottom:.4mm solid #000;padding-bottom:1mm}
+  .page img{display:block;width:100%;height:240mm;object-fit:contain;margin-top:5mm}
+}
